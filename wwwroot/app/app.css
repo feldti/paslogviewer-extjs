@@ -1,0 +1,34 @@
+/* Kleine Ergänzungen zum Ext-JS-Theme – bewusst minimal, das SDK-Theme
+   liefert bereits das gesamte Look & Feel. */
+
+.pgv-cell-null {
+    color: #b0b7c3;
+}
+
+.pgv-cell-json {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.85em;
+    cursor: help;
+}
+
+.pgv-filter-label {
+    font-weight: 600;
+    padding: 2px 0;
+}
+
+.pgv-filter-technical {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.78em;
+    color: #6b7280;
+}
+
+.pgv-viewport-body {
+    background: #eef1f5;
+    height: 100%;
+}
+
+.pgv-welcome {
+    padding: 40px;
+    color: #6b7280;
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}

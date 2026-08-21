@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Anmelden – PgDataViewer</title>
+<style>
+    :root {
+        --color-bg: #f4f6f8;
+        --color-surface: #ffffff;
+        --color-border: #dde3ea;
+        --color-text: #1f2937;
+        --color-text-muted: #6b7280;
+        --color-primary: #2563eb;
+        --color-primary-dark: #1d4ed8;
+        --radius: 6px;
+        font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+        margin: 0; padding: 0; height: 100%;
+        background: linear-gradient(135deg, #eef2ff 0%, #f4f6f8 60%);
+        color: var(--color-text); font-size: 14px;
+    }
+    body { display: flex; align-items: center; justify-content: center; }
+    .login-box {
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: 10px;
+        padding: 32px 36px;
+        width: 100%; max-width: 360px;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    }
+    .login-box h1 { margin: 0 0 4px 0; font-size: 1.4rem; }
+    .login-box .subtitle { margin: 0 0 20px 0; color: var(--color-text-muted); }
+    .login-box form { display: flex; flex-direction: column; gap: 6px; }
+    .login-box label { font-size: 0.85rem; color: var(--color-text-muted); margin-top: 8px; }
+    .login-box input {
+        padding: 9px 10px; border: 1px solid var(--color-border);
+        border-radius: var(--radius); font-size: 0.95rem;
+    }
+    .login-box button {
+        margin-top: 18px; padding: 10px; border: none; border-radius: var(--radius);
+        background: var(--color-primary); color: #fff; font-weight: 600;
+        font-size: 0.95rem; cursor: pointer;
+    }
+    .login-box button:disabled { opacity: 0.6; cursor: default; }
+    .login-box button:not(:disabled):hover { background: var(--color-primary-dark); }
+    .alert {
+        padding: 10px 12px; border-radius: var(--radius); font-size: 0.88rem;
+        margin-bottom: 10px; background: #fee2e2; color: #991b1b; display: none;
+    }
+    .alert.visible { display: block; }
+</style>
+</head>
+<body>
+    <div class="login-box">
+        <h1>PgDataViewer</h1>
+        <p class="subtitle">Bitte anmelden</p>
+
+        <div class="alert" id="errorBox"></div>
+
+        <form id="loginForm" autocomplete="on">
+            <label for="username">Benutzername</label>
+            <input id="username" name="username" autocomplete="username" autofocus />
+
+            <label for="password">Passwort</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" />
+
+            <button type="submit" id="submitBtn">Anmelden</button>
+        </form>
+    </div>
+
+    <script>
+        // Bewusst RELATIVE Pfade (kein führendes "/"), damit Login-Seite und
+        // API auch hinter einem Reverse-Proxy unter einem Unterpfad
+        // funktionieren, ohne serverseitiges PathBase-Handling im Frontend
+        // nachbilden zu müssen – der Browser löst relative URLs immer
+        // gegenüber der aktuellen Seite auf.
+        var form = document.getElementById('loginForm');
+        var errorBox = document.getElementById('errorBox');
+        var submitBtn = document.getElementById('submitBtn');
+
+        function showError(message) {
+            errorBox.textContent = message;
+            errorBox.classList.add('visible');
+        }
+
+        // Falls schon eine gültige Sitzung besteht, direkt zur App weiterleiten
+        // (z. B. wenn man /login.html manuell erneut aufruft).
+        fetch('api/auth/session', { headers: { 'Accept': 'application/json' } })
+            .then(function (resp) {
+                if (resp.ok) {
+                    window.location.href = 'index.html';
+                }
+            })
+            .catch(function () { /* ignorieren, Login-Formular anzeigen */ });
+
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            errorBox.classList.remove('visible');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Anmelden …';
+
+            fetch('api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({
+                    username: document.getElementById('username').value,
+                    password: document.getElementById('password').value
+                })
+            })
+                .then(function (resp) {
+                    if (resp.ok) {
+                        var params = new URLSearchParams(window.location.search);
+                        window.location.href = params.get('returnUrl') || 'index.html';
+                        return;
+                    }
+                    return resp.json().catch(function () { return null; }).then(function (body) {
+                        showError((body && body.error) || 'Anmeldung fehlgeschlagen.');
+                    });
+                })
+                .catch(function () {
+                    showError('Server nicht erreichbar.');
+                })
+                .finally(function () {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Anmelden';
+                });
+        });
+    </script>
+</body>
+</html>
